@@ -1,10 +1,9 @@
 package app.lawnchair.allapps.colors
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -13,6 +12,7 @@ import androidx.core.graphics.ColorUtils
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.views.ActivityContext
 
 /**
@@ -26,18 +26,12 @@ class ColorsFilterBar @JvmOverloads constructor(
 ) : LinearLayout(context, attrs),
     ColorsDrawerState.Listener {
 
+    private val dotSize = dp(28)
+    private val dotTouch = dp(44)
     private var state: ColorsDrawerState? = null
 
     /** Forced hidden by the container, e.g. while searching. */
     private var suppressed = false
-
-    fun setSuppressed(value: Boolean) {
-        if (suppressed == value) return
-        suppressed = value
-        rebuild()
-    }
-    private val dotSize = dp(28)
-    private val dotTouch = dp(44)
 
     init {
         orientation = HORIZONTAL
@@ -45,6 +39,16 @@ class ColorsFilterBar @JvmOverloads constructor(
         setPadding(dp(8), dp(4), dp(8), dp(4))
         contentDescription = context.getString(R.string.colors_drawer_filter_by_color)
         elevation = dp(3).toFloat()
+        background = GradientDrawable().apply {
+            cornerRadius = (dotTouch + paddingTop + paddingBottom) / 2f
+            setColor(ColorTokens.SurfaceContainerHighest.resolveColor(context))
+        }
+    }
+
+    fun setSuppressed(value: Boolean) {
+        if (suppressed == value) return
+        suppressed = value
+        rebuild()
     }
 
     override fun onAttachedToWindow() {
@@ -62,24 +66,22 @@ class ColorsFilterBar @JvmOverloads constructor(
 
     override fun onColorsDrawerStateChanged() = rebuild()
 
-    /** Height the app list should leave free at the bottom so its last row is not hidden. */
-    fun reservedHeight(): Int = if (visibility == VISIBLE) dotTouch + dp(8) + dp(16) else 0
+    /**
+     * Height the app list should leave free at the bottom so its last row is not hidden: the bar
+     * and a gap above it. Read from the state rather than [getVisibility], since the list may
+     * update before the bar does.
+     */
+    fun reservedHeight(): Int = if (state?.showsColorBar == true) dotTouch + paddingTop + paddingBottom + dp(16) else 0
 
     private fun rebuild() {
-        val s = state
-        // A single color is not a useful filter, so hide the bar in that case too.
-        val show = !suppressed && s != null && s.isEnabled && s.availableColors.size > 1
-        visibility = if (show) VISIBLE else GONE
-        if (!show) return
+        val s = state?.takeIf { !suppressed && it.showsColorBar }
+        visibility = if (s != null) VISIBLE else GONE
+        if (s == null) return
 
-        background = GradientDrawable().apply {
-            cornerRadius = (dotTouch + dp(8)) / 2f
-            setColor(ColorTokens.SurfaceContainerHighest.resolveColor(context))
-        }
         removeAllViews()
         val accent = ColorTokens.ColorAccent.resolveColor(context)
         val ring = ColorTokens.TextColorPrimary.resolveColor(context)
-        s!!.availableColors.forEach { bucket ->
+        s.availableColors.forEach { bucket ->
             addView(makeDot(bucket, bucket == s.selectedColor, accent, ring) { s.toggleColor(bucket) })
         }
     }
@@ -93,7 +95,7 @@ class ColorsFilterBar @JvmOverloads constructor(
     ): View = View(context).apply {
         val fill = bucket.themed(accent)
         val inset = (dotTouch - dotSize) / 2
-        background = android.graphics.drawable.InsetDrawable(
+        background = InsetDrawable(
             GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(fill)
@@ -101,42 +103,16 @@ class ColorsFilterBar @JvmOverloads constructor(
             },
             inset,
         )
-        contentDescription = context.getString(bucket.labelRes())
+        contentDescription = context.getString(bucket.label)
         isSelected = selected
         layoutParams = LayoutParams(dotTouch, dotTouch)
         scaleX = if (selected) 1.15f else 1f
         scaleY = scaleX
         setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            pulse(it)
             onClick()
         }
     }
 
-    private fun pulse(view: View) {
-        ValueAnimator.ofFloat(0.85f, 1f).apply {
-            duration = 220
-            addUpdateListener {
-                view.scaleX = it.animatedValue as Float
-                view.scaleY = view.scaleX
-            }
-            start()
-        }
-    }
-
-    private fun dp(value: Int) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        value.toFloat(),
-        resources.displayMetrics,
-    ).toInt()
-}
-
-fun AppColorBucket.labelRes(): Int = when (this) {
-    AppColorBucket.RED -> R.string.colors_drawer_color_red
-    AppColorBucket.ORANGE -> R.string.colors_drawer_color_orange
-    AppColorBucket.YELLOW -> R.string.colors_drawer_color_yellow
-    AppColorBucket.GREEN -> R.string.colors_drawer_color_green
-    AppColorBucket.BLUE -> R.string.colors_drawer_color_blue
-    AppColorBucket.PURPLE -> R.string.colors_drawer_color_purple
-    AppColorBucket.NEUTRAL -> R.string.colors_drawer_color_neutral
+    private fun dp(value: Int) = Utilities.dpToPx(value.toFloat(), context)
 }

@@ -16,9 +16,6 @@
 
 package com.android.launcher3.appprediction;
 
-import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
-import app.lawnchair.allapps.colors.ColorsDrawerState;
-import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 
 import android.content.Context;
@@ -34,6 +31,8 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
+import app.lawnchair.allapps.colors.ColorsDrawerState;
 import app.lawnchair.preferences2.PreferenceManager2;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
@@ -47,9 +46,9 @@ import com.android.launcher3.anim.AlphaUpdateListener;
 import com.android.launcher3.keyboard.FocusIndicatorHelper;
 import com.android.launcher3.keyboard.FocusIndicatorHelper.SimpleFocusIndicatorHelper;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.views.ActivityContext;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -142,9 +141,7 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     // LC: Colors drawer layout hides suggestions while a category or color filter is active.
     private boolean isHiddenByColorsFilter() {
-        ActivityAllAppsContainerView<?> appsView = mActivityContext.getAppsView();
-        ColorsDrawerState state = appsView != null ? appsView.getColorsDrawerState() : null;
-        return state != null && state.isFiltering();
+        return ColorsDrawerState.isFiltering(getContext());
     }
 
     @Override

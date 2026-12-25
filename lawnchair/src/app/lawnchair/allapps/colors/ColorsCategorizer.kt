@@ -61,6 +61,20 @@ object ColorsCategorizer {
         }
     }
 
+    /**
+     * Sorts [categories] by the user's [order] (comma-separated ids, see
+     * [app.lawnchair.preferences.PreferenceManager.colorsCategoryOrder]). Categories not in it
+     * follow, largest first.
+     */
+    fun sortByUserOrder(categories: List<AppCategory>, order: String): List<AppCategory> {
+        val rank = order.split(',').withIndex().associate { it.value to it.index }
+        return categories.sortedWith(
+            compareBy<AppCategory> { rank[it.id] ?: Int.MAX_VALUE }
+                .thenByDescending { it.apps.size }
+                .thenBy { it.label },
+        )
+    }
+
     private fun manifestCategory(pm: PackageManager, app: AppInfo): Int? {
         val pkg = app.targetPackage ?: return null
         return runCatching { pm.getApplicationInfo(pkg, 0).category }

@@ -56,13 +56,7 @@ fun ColorsCategoriesPreferences(
         }
     }
 
-    // Saved order first, then any category not yet ordered, largest first (as in the drawer).
-    val savedOrder = orderAdapter.state.value.split(',').filter { it.isNotBlank() }
-    val ordered = categories.sortedWith(
-        compareBy<AppCategory> { savedOrder.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }
-            .thenByDescending { it.apps.size }
-            .thenBy { it.label },
-    )
+    val ordered = ColorsCategorizer.sortByUserOrder(categories, orderAdapter.state.value)
     val hidden = hiddenAdapter.state.value
 
     fun saveOrder(list: List<AppCategory>) = orderAdapter.onChange(list.joinToString(",") { it.id })

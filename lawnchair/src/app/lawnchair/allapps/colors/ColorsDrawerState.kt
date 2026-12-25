@@ -3,8 +3,10 @@ package app.lawnchair.allapps.colors
 import android.content.Context
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences.isColorsDrawer
+import com.android.launcher3.BaseActivity
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.ComponentKey
+import com.android.launcher3.views.ActivityContext
 
 /**
  * Filter state for the Colors drawer layout: which category tab and which color are selected,
@@ -48,6 +50,9 @@ class ColorsDrawerState(private val context: Context) {
     val isEnabled: Boolean get() = prefs.isColorsDrawer()
     val isFiltering: Boolean get() = isEnabled && (selectedCategoryId != null || selectedColor != null)
 
+    /** Whether the color bar has a choice to offer: a single color is not a useful filter. */
+    val showsColorBar: Boolean get() = isEnabled && availableColors.size > 1
+
     fun addListener(listener: Listener) {
         listeners.add(listener)
     }
@@ -59,9 +64,7 @@ class ColorsDrawerState(private val context: Context) {
     fun selectCategory(id: String?) {
         if (id == selectedCategoryId) return
         selectedCategoryId = id
-        // A color picked in another tab may not exist here; drop it rather than show an empty list.
         recomputeColors()
-        if (selectedColor != null && selectedColor !in availableColors) selectedColor = null
         notifyChanged()
     }
 
@@ -86,7 +89,7 @@ class ColorsDrawerState(private val context: Context) {
     fun updateApps(apps: List<AppInfo>) {
         lastApps = apps
         val found = ColorsCategorizer.categorize(context, apps)
-        allCategories = applyOrder(found)
+        allCategories = ColorsCategorizer.sortByUserOrder(found, prefs.colorsCategoryOrder.get())
         val hidden = prefs.colorsHiddenCategories.get()
         categories = allCategories.filter { it.id !in hidden }
         categoryKeys = found.associate { cat -> cat.id to cat.apps.mapTo(HashSet()) { it.toComponentKey() } }
@@ -94,7 +97,6 @@ class ColorsDrawerState(private val context: Context) {
             selectedCategoryId = null
         }
         recomputeColors()
-        if (selectedColor != null && selectedColor !in availableColors) selectedColor = null
         listeners.filterNot { it is AppListListener }.forEach { it.onColorsDrawerStateChanged() }
     }
 
@@ -118,17 +120,8 @@ class ColorsDrawerState(private val context: Context) {
         }
         val present = inTab.mapTo(HashSet()) { AppColorBucket.of(it) }
         availableColors = AppColorBucket.entries.filter { it in present }
-    }
-
-    private fun applyOrder(found: List<AppCategory>): List<AppCategory> {
-        val order = prefs.colorsCategoryOrder.get().split(',').filter { it.isNotBlank() }
-        if (order.isEmpty()) return found.sortedWith(compareByDescending<AppCategory> { it.apps.size }.thenBy { it.label })
-        val rank = order.withIndex().associate { it.value to it.index }
-        return found.sortedWith(
-            compareBy<AppCategory> { rank[it.id] ?: Int.MAX_VALUE }
-                .thenByDescending { it.apps.size }
-                .thenBy { it.label },
-        )
+        // A color picked in another tab may not exist here; drop it rather than show an empty list.
+        if (selectedColor !in availableColors) selectedColor = null
     }
 
     private fun notifyChanged() {
@@ -137,4 +130,10 @@ class ColorsDrawerState(private val context: Context) {
 
     /** Marker for the app list's listener, which must not be re-triggered by [updateApps]. */
     interface AppListListener : Listener
+
+    companion object {
+        /** True when the drawer of [context]'s activity is filtered by a Colors tab or color. */
+        @JvmStatic
+        fun isFiltering(context: Context): Boolean = ActivityContext.lookupContextNoThrow<BaseActivity>(context)?.appsView?.colorsDrawerState?.isFiltering == true
+    }
 }

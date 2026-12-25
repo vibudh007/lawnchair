@@ -17,6 +17,7 @@ import app.lawnchair.font.FontManager
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.allapps.FloatingHeaderRow
 import com.android.launcher3.allapps.FloatingHeaderView
 import com.android.launcher3.anim.AlphaUpdateListener
@@ -46,7 +47,10 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
         setImageResource(R.drawable.ic_create_new_folder_colors)
         contentDescription = context.getString(R.string.colors_drawer_add_category_to_home)
         background = null
-        setOnClickListener { onAddFolderClicked() }
+        setColorFilter(ColorTokens.TextColorPrimary.resolveColor(context))
+        setOnClickListener {
+            state?.selectedCategory()?.let { ColorsFolderCreator.addCategoryFolderToHome(context, it) }
+        }
     }
 
     private var state: ColorsDrawerState? = null
@@ -65,8 +69,7 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         val activity: ActivityContext = ActivityContext.lookupContext<BaseActivity>(context)
-        val appsView = activity.appsView
-        state = appsView?.colorsDrawerState?.also { it.addListener(this) }
+        state = activity.appsView?.colorsDrawerState?.also { it.addListener(this) }
         rebuild()
     }
 
@@ -93,7 +96,6 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
             tabs.addView(makeTab(category.label, category.id == s.selectedCategoryId) { s.selectCategory(category.id) })
         }
         addFolderButton.visibility = if (s.selectedCategory() != null) VISIBLE else GONE
-        addFolderButton.setColorFilter(ColorTokens.TextColorPrimary.resolveColor(context))
 
         // Keep the selected tab in view.
         val selectedIndex = s.categories.indexOfFirst { it.id == s.selectedCategoryId } + 1
@@ -128,14 +130,6 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
         }
     }
 
-    private fun onAddFolderClicked() {
-        val s = state ?: return
-        val category = s.selectedCategory() ?: return
-        ColorsFolderCreator.addCategoryFolderToHome(context, category)
-    }
-
-    // --- FloatingHeaderRow ---
-
     override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
         parentHeader = parent
     }
@@ -162,9 +156,5 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
 
     override fun getFocusedChild(): View? = tabs.getChildAt(0)
 
-    private fun dp(value: Int) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        value.toFloat(),
-        resources.displayMetrics,
-    ).toInt()
+    private fun dp(value: Int) = Utilities.dpToPx(value.toFloat(), context)
 }

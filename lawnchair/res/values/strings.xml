@@ -164,10 +164,6 @@
     <string name="colors_drawer_move_up">Move up</string>
     <string name="colors_drawer_move_down">Move down</string>
     <string name="colors_drawer_reset_order">Reset order</string>
-    <string name="colors_drawer_dock_button_label">App drawer button in dock</string>
-    <string name="colors_drawer_dock_button_description">Adds a button to the dock that opens the app drawer</string>
-    <string name="colors_drawer_dock_button_shape">Button shape</string>
-    <string name="colors_drawer_open_drawer">Apps</string>
 
     <string name="app_drawer_folder">App drawer folders</string>
     <string name="selected_apps">Selected apps</string>

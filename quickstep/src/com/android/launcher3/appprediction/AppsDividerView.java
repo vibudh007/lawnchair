@@ -16,10 +16,6 @@
 
 package com.android.launcher3.appprediction;
 
-import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
-import app.lawnchair.allapps.colors.ColorsDrawerState;
-import com.android.launcher3.allapps.ActivityAllAppsContainerView;
-import com.android.launcher3.views.ActivityContext;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
 import android.annotation.TargetApi;
@@ -37,6 +33,8 @@ import android.view.accessibility.AccessibilityManager;
 import androidx.annotation.ColorInt;
 import androidx.annotation.VisibleForTesting;
 
+import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
+import app.lawnchair.allapps.colors.ColorsDrawerState;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -196,13 +194,7 @@ public class AppsDividerView extends View implements FloatingHeaderRow, ColorsAw
 
     // LC: Colors drawer layout hides the divider together with the suggestions while filtering.
     private boolean isHiddenByColorsFilter() {
-        ActivityContext activity = ActivityContext.lookupContextNoThrow(getContext());
-        if (activity == null) {
-            return false;
-        }
-        ActivityAllAppsContainerView<?> appsView = activity.getAppsView();
-        ColorsDrawerState state = appsView != null ? appsView.getColorsDrawerState() : null;
-        return state != null && state.isFiltering();
+        return ColorsDrawerState.isFiltering(getContext());
     }
 
     @Override

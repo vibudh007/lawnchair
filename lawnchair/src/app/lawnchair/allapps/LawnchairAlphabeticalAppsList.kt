@@ -49,7 +49,7 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
 
     private val viewModel = FolderViewModel(context.applicationContext as Application)
     private val folderList = mutableListOf<FolderEntry>()
-    private val filteredList = mutableListOf<AppInfo>()
+    private val filteredList = mutableSetOf<AppInfo>()
 
     private var colorsAppsSignature = 0
 
@@ -152,31 +152,26 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
     /** Default layout: user-made drawer folders first, then the remaining apps alphabetically. */
     private fun addAppsWithDrawerFolders(appList: List<AppInfo?>, startPosition: Int): Int {
         var position = startPosition
-        run {
-            folderList.forEach { folderEntry ->
-                val resolvedApps = folderEntry.itemComponentKeys.mapNotNull { keyString ->
-                    val componentKey = ComponentKey.fromString(keyString) ?: return@mapNotNull null
-                    appsStore.getApp(componentKey) as? AppInfo
-                }
-
-                val minFolderSize = if (prefs.hideSingleAppFolders.get()) 2 else 1
-                if (resolvedApps.size >= minFolderSize) {
-                    val folderInfo = FolderInfo().apply {
-                        id = folderEntry.id
-                        title = folderEntry.title
-                        resolvedApps.forEach { add(it) }
-                    }
-                    mAdapterItems.add(AdapterItem.asFolder(folderInfo))
-                    position++
-
-                    if (prefs.folderApps.get()) {
-                        filteredList.addAll(resolvedApps)
-                    }
-                }
+        val minFolderSize = if (prefs.hideSingleAppFolders.get()) 2 else 1
+        val hideFolderApps = prefs.folderApps.get()
+        folderList.forEach { folderEntry ->
+            val resolvedApps = folderEntry.itemComponentKeys.mapNotNull { keyString ->
+                val componentKey = ComponentKey.fromString(keyString) ?: return@mapNotNull null
+                appsStore.getApp(componentKey) as? AppInfo
             }
-            val remainingApps = appList.filterNot { app -> filteredList.contains(app) && prefs.folderApps.get() }
-            position = super.addAppsWithSections(remainingApps, position)
+            if (resolvedApps.size >= minFolderSize) {
+                val folderInfo = FolderInfo().apply {
+                    id = folderEntry.id
+                    title = folderEntry.title
+                    resolvedApps.forEach { add(it) }
+                }
+                mAdapterItems.add(AdapterItem.asFolder(folderInfo))
+                position++
+                if (hideFolderApps) filteredList.addAll(resolvedApps)
+            }
         }
+        val remainingApps = appList.filterNot { it in filteredList }
+        position = super.addAppsWithSections(remainingApps, position)
 
         return position
     }
