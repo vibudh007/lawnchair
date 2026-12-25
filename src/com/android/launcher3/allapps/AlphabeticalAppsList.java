@@ -49,6 +49,7 @@ import com.android.launcher3.views.ActivityContext;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -257,7 +258,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                         .filter(mPrivateProviderManager.getItemInfoMatcher());
             }
         }
-        appSteam = appSteam.sorted(mAppNameComparator);
+        appSteam = appSteam.sorted(getAppsComparator());
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
@@ -480,6 +481,16 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         return position;
     }
 
+    /** Order of the main app list. Lawnchair overrides this for its drawer sort setting. */
+    protected Comparator<AppInfo> getAppsComparator() {
+        return mAppNameComparator;
+    }
+
+    /** Fast scroller section of an app. Lawnchair overrides this for non-alphabetical orders. */
+    protected String getSectionName(AppInfo info) {
+        return info.sectionName;
+    }
+
     protected int addAppsWithSections(List<AppInfo> appList, int startPosition) {
         String lastSectionName = null;
         boolean hasPrivateApps = false;
@@ -500,7 +511,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
+            String sectionName = getSectionName(info);
             // Create a new section if the section names do not match
             if (!sectionName.equals(lastSectionName)) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName

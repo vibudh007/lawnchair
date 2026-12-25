@@ -116,7 +116,10 @@ class ColorsFilterBar @JvmOverloads constructor(
     private fun pulse(view: View) {
         ValueAnimator.ofFloat(0.85f, 1f).apply {
             duration = 220
-            addUpdateListener { view.scaleX = it.animatedValue as Float; view.scaleY = view.scaleX }
+            addUpdateListener {
+                view.scaleX = it.animatedValue as Float
+                view.scaleY = view.scaleX
+            }
             start()
         }
     }

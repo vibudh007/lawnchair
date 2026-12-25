@@ -1,6 +1,7 @@
 package app.lawnchair.ui.preferences.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
@@ -22,9 +23,13 @@ val hiddenAppsInSearchEntries = sequenceOf(
 
 @Composable
 fun HiddenAppsInSearchPreference() {
+    val isProtected = preferenceManager2().protectHiddenApps.getAdapter().state.value &&
+        LocalContext.current.hasScreenLock()
     ListPreference(
         adapter = preferenceManager2().hiddenAppsInSearch.getAdapter(),
         entries = hiddenAppsInSearchEntries.toList(),
         label = stringResource(R.string.show_hidden_apps_in_search_results),
+        // Protected hidden apps never show in search; see HiddenAppsPreferences.
+        enabled = !isProtected,
     )
 }

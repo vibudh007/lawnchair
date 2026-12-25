@@ -16,14 +16,18 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,9 +40,13 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.OverflowMenuGrouped
+import app.lawnchair.ui.OverflowMenuGroupedScope
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
+import app.lawnchair.ui.preferences.components.HiddenAppsInSearch
+import app.lawnchair.ui.preferences.components.ScreenLockGate
+import app.lawnchair.ui.preferences.components.hasScreenLock
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
@@ -52,6 +60,20 @@ import java.util.Comparator.comparing
 
 @Composable
 fun HiddenAppsPreferences(
+    modifier: Modifier = Modifier,
+) {
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    ScreenLockGate(
+        enabled = preferenceManager2().protectHiddenApps.getAdapter().state.value,
+        title = stringResource(id = R.string.hidden_apps_label),
+        onDeny = { backDispatcher?.onBackPressed() },
+    ) {
+        HiddenAppsList(modifier)
+    }
+}
+
+@Composable
+private fun HiddenAppsList(
     modifier: Modifier = Modifier,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
@@ -135,10 +157,13 @@ private fun ListSortingOptions(
     onUpdateList: (Set<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
+    val showProtectOption = context.hasScreenLock()
+    val groupCount = if (showProtectOption) 3 else 2
     OverflowMenuGrouped(modifier) {
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, 2),
+            shapes = MenuDefaults.groupShape(0, groupCount),
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -183,7 +208,7 @@ private fun ListSortingOptions(
         Spacer(Modifier.height(MenuDefaults.GroupSpacing))
 
         DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(1, 2),
+            shapes = MenuDefaults.groupShape(1, groupCount),
         ) {
             DropdownMenuItem(
                 onClick = {
@@ -197,6 +222,33 @@ private fun ListSortingOptions(
                 },
             )
         }
+
+        if (showProtectOption) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            ProtectHiddenAppsGroup(index = 2, count = groupCount)
+        }
+    }
+}
+
+/** Puts the hidden apps list behind the screen lock and keeps hidden apps out of search. */
+@Composable
+private fun OverflowMenuGroupedScope.ProtectHiddenAppsGroup(index: Int, count: Int) {
+    val prefs2 = preferenceManager2()
+    val protectAdapter = prefs2.protectHiddenApps.getAdapter()
+    val hiddenAppsInSearchAdapter = prefs2.hiddenAppsInSearch.getAdapter()
+    val isProtected = protectAdapter.state.value
+    DropdownMenuGroup(
+        shapes = MenuDefaults.groupShape(index, count),
+    ) {
+        DropdownMenuItem(
+            onClick = {
+                if (!isProtected) hiddenAppsInSearchAdapter.onChange(HiddenAppsInSearch.NEVER)
+                protectAdapter.onChange(!isProtected)
+                hideMenu()
+            },
+            text = { Text(stringResource(R.string.protect_hidden_apps)) },
+            trailingIcon = { if (isProtected) Icon(Icons.Rounded.Check, contentDescription = null) },
+        )
     }
 }
 

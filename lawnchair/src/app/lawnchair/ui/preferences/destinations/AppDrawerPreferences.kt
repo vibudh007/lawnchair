@@ -17,24 +17,30 @@
 package app.lawnchair.ui.preferences.destinations
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.allapps.colors.AppColorBucket
 import app.lawnchair.preferences.DrawerLayout
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
@@ -42,22 +48,18 @@ import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppDrawerHapticFeedbackPreference
+import app.lawnchair.ui.preferences.components.DrawerSortOrderPreference
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreferencePreviewCard
-import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import app.lawnchair.allapps.colors.AppColorBucket
-import androidx.compose.ui.graphics.Color
-import app.lawnchair.ui.preferences.navigation.AppDrawerColorsCategories
 import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
+import app.lawnchair.ui.preferences.navigation.AppDrawerColorsCategories
 import app.lawnchair.ui.preferences.navigation.AppDrawerHiddenApps
 import app.lawnchair.ui.preferences.navigation.Predictions
 import com.android.launcher3.InvariantDeviceProfile
@@ -106,6 +108,9 @@ fun AppDrawerPreferences(
                 destination = AppDrawerHiddenApps,
                 subtitle = resources.getQuantityString(R.plurals.apps_count, hiddenApps.size, hiddenApps.size),
             )
+            if (drawerLayout != DrawerLayout.CADDY) {
+                DrawerSortOrderPreference()
+            }
             SearchBarPreference(SearchRoute.DRAWER_SEARCH, showLabel = false)
             NavigationActionPreference(
                 label = stringResource(R.string.suggestion_pref_screen_title),
@@ -287,13 +292,13 @@ private fun PreviewIconRow(count: Int, size: Int = 20) {
 }
 
 @Composable
-private fun DefaultLayoutPreview() {
+private fun ColumnScope.DefaultLayoutPreview() {
     PreviewSearchBar()
     PreviewIconRow(4)
 }
 
 @Composable
-private fun CaddyLayoutPreview() {
+private fun ColumnScope.CaddyLayoutPreview() {
     PreviewSearchBar()
     Row(horizontalArrangement = Arrangement.SpaceBetween) {
         repeat(2) {
@@ -311,7 +316,7 @@ private fun CaddyLayoutPreview() {
 
 /** Tabs on top, icons, and a row of color dots at the bottom. */
 @Composable
-private fun ColorsLayoutPreview() {
+private fun ColumnScope.ColorsLayoutPreview() {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             modifier = Modifier

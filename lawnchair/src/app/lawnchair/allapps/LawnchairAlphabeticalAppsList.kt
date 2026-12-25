@@ -13,6 +13,7 @@ import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences.isCaddyDrawer
 import app.lawnchair.preferences.isColorsDrawer
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
 import app.lawnchair.util.observeOnce
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
@@ -51,6 +52,9 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
     private val filteredList = mutableListOf<AppInfo>()
 
     private var colorsAppsSignature = 0
+
+    private val sortOrder = prefs2.drawerSortOrder.firstCached()
+    private val appsComparator = DrawerSortOrder.comparator(context, sortOrder, super.getAppsComparator())
 
     private val colorsListener = object : ColorsDrawerState.AppListListener {
         override fun onColorsDrawerStateChanged() = updateAdapterItems()
@@ -94,6 +98,11 @@ class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
         }
         onAppsUpdated()
     }
+
+    override fun getAppsComparator(): Comparator<AppInfo> = appsComparator
+
+    // Letter sections only make sense for an alphabetical list.
+    override fun getSectionName(info: AppInfo): String = if (sortOrder == DrawerSortOrder.NAME) super.getSectionName(info) else ""
 
     override fun addAppsWithSections(appList: List<AppInfo?>?, startPosition: Int): Int {
         if (appList.isNullOrEmpty()) return startPosition

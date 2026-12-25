@@ -1,6 +1,5 @@
 package app.lawnchair.allapps.colors
 
-import com.android.launcher3.anim.AlphaUpdateListener
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -20,6 +19,7 @@ import com.android.launcher3.BaseActivity
 import com.android.launcher3.R
 import com.android.launcher3.allapps.FloatingHeaderRow
 import com.android.launcher3.allapps.FloatingHeaderView
+import com.android.launcher3.anim.AlphaUpdateListener
 import com.android.launcher3.views.ActivityContext
 
 /**
