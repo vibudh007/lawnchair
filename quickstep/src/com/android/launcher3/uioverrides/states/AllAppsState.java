@@ -29,6 +29,7 @@ import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
+import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 import com.android.quickstep.util.BaseDepthControllerImpl;
@@ -163,7 +164,7 @@ public class AllAppsState extends LauncherState {
         return new PageAlphaProvider(DECELERATE_2) {
             @Override
             public float getPageAlpha(int pageIndex) {
-                return isWorkspaceVisible(launcher.getDeviceProfile())
+                return isWorkspaceVisible(launcher)
                         ? superPageAlphaProvider.getPageAlpha(pageIndex)
                         : 0;
             }
@@ -173,14 +174,24 @@ public class AllAppsState extends LauncherState {
     @Override
     public int getVisibleElements(Launcher launcher) {
         int elements = ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
-        if (isWorkspaceVisible(launcher.getDeviceProfile())) {
+        if (isWorkspaceVisible(launcher)) {
             elements |= HOTSEAT_ICONS;
         }
         return elements;
     }
 
-    private static boolean isWorkspaceVisible(DeviceProfile deviceProfile) {
-        return deviceProfile.getDeviceProperties().isTablet() || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur());
+    private static boolean isWorkspaceVisible(Launcher launcher) {
+        return launcher.getDeviceProfile().getDeviceProperties().isTablet()
+                || (Flags.allAppsSheetForHandheld() && Flags.allAppsBlur() && isBlurActive(launcher));
+    }
+
+    /**
+     * LC: On phones the home screen stays behind the app drawer only to be blurred. Without blur
+     * (before Android 12, or with blur turned off, as battery saver does) it would show through.
+     */
+    private static boolean isBlurActive(Launcher launcher) {
+        return launcher instanceof QuickstepLauncher quickstepLauncher
+                && quickstepLauncher.getDepthController().isCrossWindowBlursEnabled();
     }
 
     @Override
