@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.preferences.DrawerLayout
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
@@ -45,7 +46,14 @@ import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.colorpreference.ColorPreference
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
-import app.lawnchair.ui.preferences.components.controls.SwitchPreferenceWithPreview
+import app.lawnchair.ui.preferences.components.controls.SwitchPreferencePreviewCard
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import app.lawnchair.allapps.colors.AppColorBucket
+import androidx.compose.ui.graphics.Color
+import app.lawnchair.ui.preferences.navigation.AppDrawerColorsCategories
 import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -74,11 +82,21 @@ fun AppDrawerPreferences(
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
-        val drawerListAdapter = prefs.drawerList.getAdapter()
+        val drawerLayoutAdapter = prefs.drawerLayout.getAdapter()
+        val drawerLayout = drawerLayoutAdapter.state.value
         Column {
-            DrawerLayoutPreference(drawerListAdapter)
-            ExpandAndShrink(visible = drawerListAdapter.state.value) {
+            DrawerLayoutPreference(drawerLayoutAdapter)
+            ExpandAndShrink(visible = drawerLayout != DrawerLayout.CADDY) {
                 AppDrawerFolderPreferenceItem()
+            }
+            ExpandAndShrink(visible = drawerLayout == DrawerLayout.COLORS) {
+                PreferenceGroup {
+                    NavigationActionPreference(
+                        label = stringResource(id = R.string.colors_drawer_categories_label),
+                        subtitle = stringResource(id = R.string.colors_drawer_categories_description),
+                        destination = AppDrawerColorsCategories,
+                    )
+                }
             }
         }
         val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
@@ -215,78 +233,115 @@ fun AppDrawerPreferences(
 }
 
 @Composable
-private fun DrawerLayoutPreference(drawerListAdapter: PreferenceAdapter<Boolean>) {
-    SwitchPreferenceWithPreview(
-        label = stringResource(id = R.string.layout),
-        checked = !drawerListAdapter.state.value,
-        onCheckedChange = { drawerListAdapter.onChange(!it) },
-        disabledLabel = stringResource(id = R.string.feed_default),
-        disabledContent = {
-            Box(
-                modifier = Modifier
-                    .height(24.dp)
-                    .fillMaxWidth(0.8f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(16.dp),
-                    ),
-            )
+private fun DrawerLayoutPreference(adapter: PreferenceAdapter<String>) {
+    val selected = adapter.state.value
+    Column {
+        PreferenceGroupHeading(stringResource(id = R.string.layout))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SwitchPreferencePreviewCard(
+                label = stringResource(id = R.string.feed_default),
+                isSelected = selected == DrawerLayout.DEFAULT,
+                onClick = { adapter.onChange(DrawerLayout.DEFAULT) },
+            ) { DefaultLayoutPreview() }
+            SwitchPreferencePreviewCard(
+                label = stringResource(id = R.string.caddy_beta),
+                isSelected = selected == DrawerLayout.CADDY,
+                onClick = { adapter.onChange(DrawerLayout.CADDY) },
+            ) { CaddyLayoutPreview() }
+            SwitchPreferencePreviewCard(
+                label = stringResource(id = R.string.drawer_layout_colors),
+                isSelected = selected == DrawerLayout.COLORS,
+                onClick = { adapter.onChange(DrawerLayout.COLORS) },
+            ) { ColorsLayoutPreview() }
+        }
+    }
+}
 
-            Column(modifier = Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    repeat(4) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant,
-                                    CircleShape,
-                                ),
-                        )
-                    }
-                }
-            }
-        },
-        enabledLabel = stringResource(id = R.string.caddy_beta),
-        enabledContent = {
+@Composable
+private fun PreviewSearchBar() {
+    Box(
+        modifier = Modifier
+            .height(24.dp)
+            .fillMaxWidth(0.8f)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
+    )
+}
+
+@Composable
+private fun PreviewIconRow(count: Int, size: Int = 20) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(count) {
             Box(
                 modifier = Modifier
-                    .height(24.dp)
-                    .fillMaxWidth(0.8f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(16.dp),
-                    ),
+                    .size(size.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             )
-            Row(modifier = Modifier, horizontalArrangement = Arrangement.SpaceBetween) {
+        }
+    }
+}
+
+@Composable
+private fun DefaultLayoutPreview() {
+    PreviewSearchBar()
+    PreviewIconRow(4)
+}
+
+@Composable
+private fun CaddyLayoutPreview() {
+    PreviewSearchBar()
+    Row(horizontalArrangement = Arrangement.SpaceBetween) {
+        repeat(2) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
                 repeat(2) {
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier) {
-                        repeat(2) {
-                            Row(
-                                modifier = Modifier,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                repeat(2) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                                CircleShape,
-                                            ),
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    PreviewIconRow(2, size = 16)
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-        },
-    )
+            Spacer(modifier = Modifier.width(10.dp))
+        }
+    }
+}
+
+/** Tabs on top, icons, and a row of color dots at the bottom. */
+@Composable
+private fun ColorsLayoutPreview() {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            modifier = Modifier
+                .height(12.dp)
+                .width(26.dp)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(6.dp)),
+        )
+        repeat(2) {
+            Box(
+                modifier = Modifier
+                    .height(12.dp)
+                    .width(26.dp)
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp)),
+            )
+        }
+    }
+    PreviewIconRow(4, size = 16)
+    Row(
+        modifier = Modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(AppColorBucket.RED, AppColorBucket.YELLOW, AppColorBucket.GREEN, AppColorBucket.BLUE, AppColorBucket.PURPLE)
+            .forEach { bucket ->
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(Color(bucket.swatch), CircleShape),
+                )
+            }
+    }
 }

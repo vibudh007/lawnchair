@@ -16,6 +16,9 @@
 
 package com.android.launcher3.appprediction;
 
+import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
+import app.lawnchair.allapps.colors.ColorsDrawerState;
+import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 
 import android.content.Context;
@@ -55,7 +58,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class PredictionRowView<T extends Context & ActivityContext>
-        extends LinearLayout implements OnDeviceProfileChangeListener, FloatingHeaderRow {
+        extends LinearLayout implements OnDeviceProfileChangeListener, FloatingHeaderRow,
+        ColorsAwareHeaderRow {
 
     private final T mActivityContext;
     private int mNumPredictedAppsPerRow;
@@ -122,7 +126,8 @@ public class PredictionRowView<T extends Context & ActivityContext>
     }
 
     private void updateVisibility() {
-        boolean enabled = mPredictionsEnabled && PreferenceCacheExtensionsKt.firstCached(prefs2.getShowSuggestedAppsInDrawer());
+        boolean enabled = mPredictionsEnabled && PreferenceCacheExtensionsKt.firstCached(prefs2.getShowSuggestedAppsInDrawer())
+                && !isHiddenByColorsFilter();
         setVisibility(enabled ? VISIBLE : GONE);
         if (mActivityContext.getAppsView() != null) {
             if (enabled) {
@@ -131,6 +136,18 @@ public class PredictionRowView<T extends Context & ActivityContext>
                 mActivityContext.getAppsView().getAppsStore().unregisterIconContainer(this);
             }
         }
+    }
+
+    // LC: Colors drawer layout hides suggestions while a category or color filter is active.
+    private boolean isHiddenByColorsFilter() {
+        ActivityAllAppsContainerView<?> appsView = mActivityContext.getAppsView();
+        ColorsDrawerState state = appsView != null ? appsView.getColorsDrawerState() : null;
+        return state != null && state.isFiltering();
+    }
+
+    @Override
+    public void onColorsFilterChanged() {
+        updateVisibility();
     }
 
     @Override

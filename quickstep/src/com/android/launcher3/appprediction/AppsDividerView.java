@@ -16,6 +16,10 @@
 
 package com.android.launcher3.appprediction;
 
+import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
+import app.lawnchair.allapps.colors.ColorsDrawerState;
+import com.android.launcher3.allapps.ActivityAllAppsContainerView;
+import com.android.launcher3.views.ActivityContext;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
 
 import android.annotation.TargetApi;
@@ -44,7 +48,7 @@ import com.android.launcher3.util.Themes;
  * A view which shows a horizontal divider
  */
 @TargetApi(Build.VERSION_CODES.O)
-public class AppsDividerView extends View implements FloatingHeaderRow {
+public class AppsDividerView extends View implements FloatingHeaderRow, ColorsAwareHeaderRow {
 
     public enum DividerType {
         NONE,
@@ -115,12 +119,15 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
 
     @Override
     public int getExpectedHeight() {
+        if (isHiddenByColorsFilter()) {
+            return 0;
+        }
         return getPaddingTop() + getPaddingBottom();
     }
 
     @Override
     public boolean shouldDraw() {
-        return mDividerType != DividerType.NONE;
+        return mDividerType != DividerType.NONE && !isHiddenByColorsFilter();
     }
 
     @Override
@@ -187,8 +194,24 @@ public class AppsDividerView extends View implements FloatingHeaderRow {
         }
     }
 
+    // LC: Colors drawer layout hides the divider together with the suggestions while filtering.
+    private boolean isHiddenByColorsFilter() {
+        ActivityContext activity = ActivityContext.lookupContextNoThrow(getContext());
+        if (activity == null) {
+            return false;
+        }
+        ActivityAllAppsContainerView<?> appsView = activity.getAppsView();
+        ColorsDrawerState state = appsView != null ? appsView.getColorsDrawerState() : null;
+        return state != null && state.isFiltering();
+    }
+
+    @Override
+    public void onColorsFilterChanged() {
+        updateViewVisibility();
+    }
+
     private void updateViewVisibility() {
-        setVisibility(mDividerType == DividerType.NONE
+        setVisibility(mDividerType == DividerType.NONE || isHiddenByColorsFilter()
                 ? GONE
                 : (mIsScrolledOut ? INVISIBLE : VISIBLE));
     }

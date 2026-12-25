@@ -39,6 +39,13 @@
         android:paddingBottom="@dimen/all_apps_header_bottom_padding"
         android:orientation="vertical" >
 
+        <!-- LC: category tabs of the Colors drawer layout; hidden unless that layout is chosen -->
+        <app.lawnchair.allapps.colors.ColorsCategoryTabRow
+            android:id="@+id/colors_category_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <include layout="@layout/floating_header_content" />
 
         <include layout="@layout/all_apps_personal_work_tabs" />

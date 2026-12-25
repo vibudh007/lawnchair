@@ -140,6 +140,30 @@
 
     <string name="caddy_beta">Caddy (beta)</string>
     <string name="caddy">Caddy</string>
+    <!-- Colors app drawer layout -->
+    <string name="drawer_layout_colors">Colors</string>
+    <string name="colors_drawer_all_tab">All</string>
+    <string name="colors_drawer_add_category_to_home">Add this category to the home screen as a folder</string>
+    <string name="colors_drawer_folder_added">Added \u201c%1$s\u201d folder to the home screen</string>
+    <string name="colors_drawer_folder_no_space">No room on the home screen for a new folder</string>
+    <string name="colors_drawer_filter_by_color">Filter apps by color</string>
+    <string name="colors_drawer_color_red">Red</string>
+    <string name="colors_drawer_color_orange">Orange</string>
+    <string name="colors_drawer_color_yellow">Yellow</string>
+    <string name="colors_drawer_color_green">Green</string>
+    <string name="colors_drawer_color_blue">Blue</string>
+    <string name="colors_drawer_color_purple">Purple</string>
+    <string name="colors_drawer_color_neutral">Gray and black</string>
+    <string name="colors_drawer_categories_label">Categories</string>
+    <string name="colors_drawer_categories_description">Choose which category tabs appear and in what order</string>
+    <string name="colors_drawer_categories_empty">No categories found yet. Open the app drawer once, then come back.</string>
+    <string name="colors_drawer_move_up">Move up</string>
+    <string name="colors_drawer_move_down">Move down</string>
+    <string name="colors_drawer_reset_order">Reset order</string>
+    <string name="colors_drawer_dock_button_label">App drawer button in dock</string>
+    <string name="colors_drawer_dock_button_description">Adds a button to the dock that opens the app drawer</string>
+    <string name="colors_drawer_dock_button_shape">Button shape</string>
+    <string name="colors_drawer_open_drawer">Apps</string>
 
     <string name="app_drawer_folder">App drawer folders</string>
     <string name="selected_apps">Selected apps</string>

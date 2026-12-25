@@ -116,6 +116,9 @@ import java.util.stream.Stream;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import static com.topjohnwu.superuser.internal.Utils.context;
 import app.lawnchair.allapps.LawnchairAlphabeticalAppsList;
+import app.lawnchair.allapps.colors.ColorsAwareHeaderRow;
+import app.lawnchair.allapps.colors.ColorsDrawerState;
+import app.lawnchair.allapps.colors.ColorsFilterBar;
 import app.lawnchair.font.FontManager;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -192,6 +195,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected View mSearchContainer;
     protected SearchUiManager mSearchUiManager;
     protected boolean mUsingTabs;
+    // LC: Colors drawer layout (category tabs + color filter bar)
+    private ColorsDrawerState mColorsDrawerState;
+    private ColorsFilterBar mColorsFilterBar;
     protected RecyclerViewFastScroller mTouchHandler;
 
     /** {@code true} when rendered view is in search state instead of the scroll state. */
@@ -298,11 +304,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         mMainAdapterProvider = mSearchUiDelegate.createMainAdapterProvider();
 
+        mColorsDrawerState = new ColorsDrawerState(mActivityContext);
         mAH.set(AdapterHolder.MAIN, new AdapterHolder(AdapterHolder.MAIN,
                 new LawnchairAlphabeticalAppsList<>(mActivityContext,
                         mAllAppsStore,
                         null,
-                        mPrivateProfileManager)));
+                        mPrivateProfileManager,
+                        mColorsDrawerState)));
         mAH.set(AdapterHolder.WORK, new AdapterHolder(AdapterHolder.WORK,
                 new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, mWorkManager, null)));
         mAH.set(SEARCH, new AdapterHolder(SEARCH,
@@ -321,6 +329,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mFastScroller.setVisibility(showFastScroller ? VISIBLE : INVISIBLE);
         mFastScrollLetterLayout = findViewById(R.id.scroll_letter_layout);
         setClipChildren(false);
+        setupColorsFilterBar();
 
         mSearchContainer = inflateSearchBar();
         if (!isSearchBarFloating()) {
@@ -333,6 +342,57 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchContainer.setFocusedByDefault(true);
         }
         mSearchUiManager = (SearchUiManager) mSearchContainer;
+    }
+
+    /** Filter state of the Colors drawer layout, shared by its tab row and color bar. */
+    public ColorsDrawerState getColorsDrawerState() {
+        return mColorsDrawerState;
+    }
+
+    private void setupColorsFilterBar() {
+        mColorsFilterBar = new ColorsFilterBar(getContext());
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.addRule(ALIGN_PARENT_BOTTOM);
+        lp.addRule(CENTER_HORIZONTAL);
+        addView(mColorsFilterBar, lp);
+        mColorsDrawerState.addListener(() -> {
+            updateColorsFilterBarPosition();
+            refreshHeaderRowsForColors();
+            mAH.forEach(AdapterHolder::applyPadding);
+        });
+        mColorsFilterBar.addOnLayoutChangeListener(
+                (v, l, t, r, b, ol, ot, or, ob) -> mAH.forEach(AdapterHolder::applyPadding));
+    }
+
+    /** Lets header rows such as suggestions hide while filtering, then re-lays out the header. */
+    private void refreshHeaderRowsForColors() {
+        if (mHeader == null) return;
+        boolean changed = false;
+        for (int i = 0; i < mHeader.getChildCount(); i++) {
+            View child = mHeader.getChildAt(i);
+            if (child instanceof ColorsAwareHeaderRow row) {
+                int before = child.getVisibility();
+                row.onColorsFilterChanged();
+                changed |= before != child.getVisibility();
+            }
+        }
+        if (changed && mHeader.isSetUp()) {
+            setupHeader();
+        }
+    }
+
+    private void updateColorsFilterBarPosition() {
+        if (mColorsFilterBar == null) return;
+        // Hidden while searching: search results are not filtered by color.
+        // Hidden (and not tappable) while searching: search results are not filtered by color.
+        mColorsFilterBar.setSuppressed(isSearching());
+        LayoutParams lp = (LayoutParams) mColorsFilterBar.getLayoutParams();
+        int margin = Math.max(mInsets.bottom, mNavBarScrimHeight)
+                + getResources().getDimensionPixelSize(R.dimen.all_apps_colors_bar_margin);
+        if (lp.bottomMargin != margin) {
+            lp.bottomMargin = margin;
+            mColorsFilterBar.setLayoutParams(lp);
+        }
     }
 
     public List<AllAppsRow> getAdditionalHeaderRows() {
@@ -479,6 +539,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!mSearchTransitionController.isRunning() && goingToSearch == isSearching()) {
             return;
         }
+        if (mColorsFilterBar != null) {
+            mColorsFilterBar.setSuppressed(goingToSearch);
+        }
         mSearchExitInProgress = !goingToSearch;
         mFastScroller.setVisibility(goingToSearch ? INVISIBLE : VISIBLE);
         if (goingToSearch) {
@@ -575,6 +638,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         if (mTouchHandler != null) {
             mTouchHandler.endFastScrolling();
+        }
+        // LC: like the scroll position, Colors filters only survive closing the drawer when
+        // "Remember position" is on.
+        if (mColorsDrawerState != null
+                && !PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition())) {
+            mColorsDrawerState.clear();
         }
         if (mHeader != null && mHeader.getVisibility() == VISIBLE) {
             mHeader.reset(animate);
@@ -1463,6 +1532,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private void applyAdapterSideAndBottomPaddings(DeviceProfile grid) {
+        updateColorsFilterBarPosition();
         int bottomPadding = Math.max(mInsets.bottom, mNavBarScrimHeight);
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.bottom = bottomPadding;
@@ -1888,6 +1958,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 }
                 if (isSearchBarFloating()) {
                     bottomOffset += mSearchContainer.getHeight();
+                }
+                if (isMain() && mColorsFilterBar != null) {
+                    bottomOffset += mColorsFilterBar.reservedHeight();
                 }
                 mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
                         mPadding.bottom + bottomOffset);

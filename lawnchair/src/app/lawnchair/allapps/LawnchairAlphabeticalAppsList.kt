@@ -6,9 +6,12 @@ import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import app.lawnchair.allapps.colors.ColorsDrawerState
 import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.preferences.PreferenceManager
+import app.lawnchair.preferences.isCaddyDrawer
+import app.lawnchair.preferences.isColorsDrawer
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.categorizeAppsWithSystemAndGoogle
 import app.lawnchair.util.observeOnce
@@ -27,11 +30,13 @@ import com.patrykmichalik.opto.core.onEach
 import java.util.function.Predicate
 
 @Suppress("SYNTHETIC_PROPERTY_WITHOUT_JAVA_ORIGIN")
-class LawnchairAlphabeticalAppsList<T>(
+class LawnchairAlphabeticalAppsList<T> @JvmOverloads constructor(
     private val context: T,
     private val appsStore: AllAppsStore<T>,
     workProfileManager: WorkProfileManager?,
     privateProfileManager: PrivateProfileManager?,
+    /** Filter state of the Colors layout; only set for the main (personal) app list. */
+    private val colorsState: ColorsDrawerState? = null,
 ) : AlphabeticalAppsList<T>(context, appsStore, workProfileManager, privateProfileManager),
     OnIDPChangeListener,
     DefaultLifecycleObserver
@@ -45,7 +50,14 @@ class LawnchairAlphabeticalAppsList<T>(
     private val folderList = mutableListOf<FolderEntry>()
     private val filteredList = mutableListOf<AppInfo>()
 
+    private var colorsAppsSignature = 0
+
+    private val colorsListener = object : ColorsDrawerState.AppListListener {
+        override fun onColorsDrawerStateChanged() = updateAdapterItems()
+    }
+
     init {
+        colorsState?.addListener(colorsListener)
         context.deviceProfile.inv.addOnChangeListener(this)
         context.lifecycle.addObserver(this)
         try {
@@ -61,6 +73,7 @@ class LawnchairAlphabeticalAppsList<T>(
 
     override fun onDestroy(owner: LifecycleOwner) {
         context.deviceProfile.inv.removeOnChangeListener(this)
+        colorsState?.removeListener(colorsListener)
     }
 
     private fun observeFolders() {
@@ -84,14 +97,27 @@ class LawnchairAlphabeticalAppsList<T>(
 
     override fun addAppsWithSections(appList: List<AppInfo?>?, startPosition: Int): Int {
         if (appList.isNullOrEmpty()) return startPosition
-        val drawerListDefault = prefs.drawerList.get()
         filteredList.clear()
         var position = startPosition
 
         // Show app drawer folders only on main profile, to prevent state complexity
         if (isWorkOrPrivateSpace(appList)) return super.addAppsWithSections(appList, position)
 
-        if (!drawerListDefault) {
+        if (prefs.isColorsDrawer() && colorsState != null) {
+            val validApps = appList.filterNotNull()
+            // Recategorise only when the set of apps changes, not on every filter tap.
+            val signature = validApps.map { it.toComponentKey() }.hashCode()
+            if (signature != colorsAppsSignature) {
+                colorsAppsSignature = signature
+                colorsState.updateApps(validApps)
+            }
+            if (colorsState.isFiltering) {
+                return super.addAppsWithSections(validApps.filter(colorsState::matches), position)
+            }
+            return addAppsWithDrawerFolders(appList, position)
+        }
+
+        if (prefs.isCaddyDrawer()) {
             val validApps = appList.mapNotNull { it }
             val finalCategorizedApps = categorizeAppsWithSystemAndGoogle(validApps, context)
 
@@ -108,6 +134,16 @@ class LawnchairAlphabeticalAppsList<T>(
                 position++
             }
         } else {
+            position = addAppsWithDrawerFolders(appList, position)
+        }
+
+        return position
+    }
+
+    /** Default layout: user-made drawer folders first, then the remaining apps alphabetically. */
+    private fun addAppsWithDrawerFolders(appList: List<AppInfo?>, startPosition: Int): Int {
+        var position = startPosition
+        run {
             folderList.forEach { folderEntry ->
                 val resolvedApps = folderEntry.itemComponentKeys.mapNotNull { keyString ->
                     val componentKey = ComponentKey.fromString(keyString) ?: return@mapNotNull null
