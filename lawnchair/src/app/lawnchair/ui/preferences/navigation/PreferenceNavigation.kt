@@ -46,6 +46,7 @@ import app.lawnchair.ui.preferences.destinations.HomeScreenPreferences
 import app.lawnchair.ui.preferences.destinations.IconPickerPreference
 import app.lawnchair.ui.preferences.destinations.LauncherPopupPreference
 import app.lawnchair.ui.preferences.destinations.PickAppForGesture
+import app.lawnchair.ui.preferences.destinations.PickAppsForFolder
 import app.lawnchair.ui.preferences.destinations.PredictionsPreferences
 import app.lawnchair.ui.preferences.destinations.PreferencesDashboard
 import app.lawnchair.ui.preferences.destinations.QuickstepPreferences
@@ -202,6 +203,10 @@ fun PreferenceNavigation(
             deepLinks = getDeepLink(Gestures),
         ) { GesturePreferences() }
         composable<GesturesPickApp> { PickAppForGesture() }
+        composable<FolderPickApps> { backStackEntry ->
+            val args: FolderPickApps = backStackEntry.toRoute()
+            PickAppsForFolder(excludedKeys = args.excludedKeys.toSet())
+        }
 
         composable<Quickstep>(
             deepLinks = getDeepLink(Quickstep),

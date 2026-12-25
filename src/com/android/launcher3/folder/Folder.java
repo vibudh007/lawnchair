@@ -139,6 +139,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
+import app.lawnchair.LawnchairLauncher;
+import app.lawnchair.folder.AddAppsToFolder;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -238,6 +240,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private PaginationArrow mRightArrow;
 
     protected LinearLayout mFooter;
+    // LC: "+" button that adds apps to home screen folders
+    private View mAddAppsButton;
     private int mFooterHeight;
 
     // Cell ranks used for drag and drop
@@ -351,6 +355,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFooter = findViewById(R.id.folder_footer);
         mFooterHeight = dp.folderFooterHeightPx;
         mFolderName = findViewById(R.id.folder_name);
+        mAddAppsButton = findViewById(R.id.folder_add_apps);
+        if (mActivityContext instanceof LawnchairLauncher launcher) {
+            mAddAppsButton.setOnClickListener(v -> AddAppsToFolder.start(launcher, this));
+        }
         if (Flags.enableLauncherVisualRefresh()) {
             mFolderName.setTypeface(Typeface.create("google-sans-flex", Typeface.NORMAL));
         }
@@ -685,6 +693,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     void bind(FolderInfo info) {
         mInfo = info;
+        boolean canAddApps = mActivityContext instanceof LawnchairLauncher && !isInAppDrawer();
+        mAddAppsButton.setVisibility(canAddApps ? VISIBLE : GONE);
         mFromTitle = info.title;
         mFromLabelState = info.getFromLabelState();
         updateItemLocationsInDatabaseBatch(true);

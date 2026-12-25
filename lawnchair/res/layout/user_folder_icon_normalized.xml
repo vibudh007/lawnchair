@@ -63,6 +63,17 @@
             android:elevation="1dp"
             />
 
+        <!-- Shown for home screen folders, see app.lawnchair.folder.AddAppsToFolder -->
+        <ImageButton
+            android:id="@+id/folder_add_apps"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center_vertical"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/add_apps"
+            android:src="@drawable/ic_folder_add_apps"
+            android:visibility="gone" />
+
     </LinearLayout>
 
 </com.android.launcher3.folder.Folder>

@@ -176,6 +176,10 @@ data object AppDrawerFolder : PreferenceRoute, PreferenceDeepLink {
 @Serializable
 data class AppDrawerAppListToFolder(val id: Int) : PreferenceRoute
 
+/** Picks apps to add to a home screen folder. [excludedKeys] are the folder's current apps. */
+@Serializable
+data class FolderPickApps(val excludedKeys: List<String>) : PreferenceRoute
+
 @Serializable
 data object AppDrawerColorsCategories : PreferenceRoute, PreferenceDeepLink {
     override val deepLink = "$URI/app-drawer-colors-categories"
