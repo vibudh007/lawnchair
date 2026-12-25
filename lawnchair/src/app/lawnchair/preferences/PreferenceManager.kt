@@ -190,12 +190,18 @@ class PreferenceManager @Inject constructor(
     val wallpaperBlur = IntPref("pref_wallpaperBlur", 25, recreate)
     val wallpaperBlurFactorThreshold = FloatPref("pref_wallpaperBlurFactor", 3.0F, recreate)
 
-    // Legacy on/off layout switch (true = Default, false = Caddy). Superseded by [drawerLayout];
-    // kept only so it can be migrated.
+    // Legacy on/off layout switch (true = Default, false = Caddy). Superseded by [drawerLayout].
     val drawerList = BoolPref("pref_drawerList", true, recreate)
 
-    /** App drawer layout. One of the [DrawerLayout] constants. */
-    val drawerLayout = StringPref("pref_drawerLayout", DrawerLayout.DEFAULT, recreate)
+    /**
+     * App drawer layout. One of the [DrawerLayout] constants. Defaults to what the legacy
+     * [drawerList] switch was set to, so nothing needs migrating.
+     */
+    val drawerLayout = StringPref(
+        "pref_drawerLayout",
+        if (drawerList.get()) DrawerLayout.DEFAULT else DrawerLayout.CADDY,
+        recreate,
+    )
 
     /** Category ids hidden from the Colors layout tab row. */
     val colorsHiddenCategories = StringSetPref("pref_colorsHiddenCategories", emptySet(), recreate)
@@ -251,15 +257,12 @@ class PreferenceManager @Inject constructor(
                     hotseatColumns.set(gridState.hotseatCount)
                 }
             }
-            if (oldVersion < 3) {
-                drawerLayout.set(if (drawerList.get()) DrawerLayout.DEFAULT else DrawerLayout.CADDY)
-            }
         }
         normalizeVibrationFeedbackLevel()
     }
 
     companion object {
-        private const val CURRENT_VERSION = 3
+        private const val CURRENT_VERSION = 2
 
         @JvmField
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getPreferenceManager)

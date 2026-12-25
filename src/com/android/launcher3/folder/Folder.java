@@ -358,6 +358,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mAddAppsButton = findViewById(R.id.folder_add_apps);
         if (mActivityContext instanceof LawnchairLauncher launcher) {
             mAddAppsButton.setOnClickListener(v -> AddAppsToFolder.start(launcher, this));
+            mFolderName.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                    updateFolderNameInset());
         }
         if (Flags.enableLauncherVisualRefresh()) {
             mFolderName.setTypeface(Typeface.create("google-sans-flex", Typeface.NORMAL));
@@ -689,6 +691,27 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      */
     public FolderInfo getInfo() {
         return mInfo;
+    }
+
+    /**
+     * LC: Insets the start of a centered folder name by the add apps button's width, so the name
+     * stays centered in the footer. The inset only uses space the name doesn't need, so it never
+     * cuts the name off in narrow folders. Names left-aligned next to the page indicator need none.
+     */
+    private void updateFolderNameInset() {
+        int inset = 0;
+        if (mPageIndicator.getVisibility() != VISIBLE
+                && mAddAppsButton.getVisibility() == VISIBLE) {
+            CharSequence name = TextUtils.isEmpty(mFolderName.getText())
+                    ? mFolderName.getHint() : mFolderName.getText();
+            int nameWidth = (int) Math.ceil(mFolderName.getPaint().measureText(name.toString()));
+            int freeWidth = mFolderName.getWidth() - mFolderName.getPaddingEnd() - nameWidth;
+            inset = Utilities.boundToRange(freeWidth, 0, mAddAppsButton.getLayoutParams().width);
+        }
+        if (inset != mFolderName.getPaddingStart()) {
+            mFolderName.setPaddingRelative(inset, mFolderName.getPaddingTop(),
+                    mFolderName.getPaddingEnd(), mFolderName.getPaddingBottom());
+        }
     }
 
     void bind(FolderInfo info) {
@@ -1827,6 +1850,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 mFromTitle = mInfo.title;
                 post(this::startEditingFolderName);
             } else {
+                updateFolderNameInset(); // LC: the name may have changed
                 StatsLogger statsLogger = mStatsLogManager.logger()
                         .withItemInfo(mInfo)
                         .withFromState(mFromLabelState);

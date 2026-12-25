@@ -124,8 +124,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Handles its own config changes: being recreated (on rotation, say) would relaunch its
+             target and drop the result it is waiting to pass back. -->
         <activity
             android:name="app.lawnchair.BlankActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:theme="@style/Theme.Transparent" />
 
         <activity

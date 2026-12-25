@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -240,12 +241,17 @@ fun AppDrawerPreferences(
 @Composable
 private fun DrawerLayoutPreference(adapter: PreferenceAdapter<String>) {
     val selected = adapter.state.value
+    val scrollState = rememberScrollState()
+    // Three cards are wider than a phone, so keep the selected one in view. Colors is last.
+    LaunchedEffect(selected) {
+        scrollState.animateScrollTo(if (selected == DrawerLayout.COLORS) scrollState.maxValue else 0)
+    }
     Column {
         PreferenceGroupHeading(stringResource(id = R.string.layout))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .horizontalScroll(scrollState)
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
