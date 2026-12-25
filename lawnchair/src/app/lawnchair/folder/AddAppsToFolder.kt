@@ -30,7 +30,7 @@ object AddAppsToFolder {
             val apps = result.data?.getStringArrayListExtra(EXTRA_COMPONENT_KEYS).orEmpty()
                 .mapNotNull { key -> ComponentKey.fromString(key)?.let(appsStore::getApp) }
             apps.forEach { app -> folder.addFolderContent(app.makeWorkspaceItem(launcher)) }
-            // Leaving the launcher for the picker closed the folder, so show the apps just added.
+            // The folder closed when the picker opened.
             if (apps.isNotEmpty() && !folder.isOpen && !folder.isDestroyed) folder.animateOpenOnLastPage()
         }
     }

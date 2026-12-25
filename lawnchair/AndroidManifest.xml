@@ -124,8 +124,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Handles its own config changes: being recreated (on rotation, say) would relaunch its
-             target and drop the result it is waiting to pass back. -->
+        <!-- Not recreated on rotation, which would drop the pending result. -->
         <activity
             android:name="app.lawnchair.BlankActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"

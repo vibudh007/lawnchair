@@ -186,8 +186,8 @@ public class AllAppsState extends LauncherState {
     }
 
     /**
-     * LC: On phones the home screen stays behind the app drawer only to be blurred. Without blur
-     * (before Android 12, or with blur turned off, as battery saver does) it would show through.
+     * LC: On phones the workspace stays behind all apps only to be blurred. Without blur (pre-S,
+     * or turned off) it would show through.
      */
     private static boolean isBlurActive(Launcher launcher) {
         return launcher instanceof QuickstepLauncher quickstepLauncher

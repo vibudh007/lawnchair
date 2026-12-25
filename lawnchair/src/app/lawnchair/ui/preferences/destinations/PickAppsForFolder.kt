@@ -51,7 +51,6 @@ fun PickAppsForFolder(
     val context = LocalContext.current
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val allApps by appsState()
-    // Hidden apps stay hidden here too, as in the app drawer.
     val hiddenApps = preferenceManager2().hiddenApps.getAdapter().state.value
     val apps = remember(allApps, excludedKeys, hiddenApps) {
         allApps.filterNot { it.key.toString().let { key -> key in excludedKeys || key in hiddenApps } }
@@ -63,7 +62,7 @@ fun PickAppsForFolder(
         modifier = modifier,
         isExpandedScreen = LocalIsExpandedScreen.current,
         bottomBar = {
-            // Opaque, since the app list scrolls underneath.
+            // Opaque: the list scrolls underneath.
             Column(modifier = Modifier.background(MaterialTheme.colorScheme.background)) {
                 Button(
                     enabled = selectedKeys.isNotEmpty(),

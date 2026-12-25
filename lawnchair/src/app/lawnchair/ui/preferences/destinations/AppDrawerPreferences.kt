@@ -242,7 +242,7 @@ fun AppDrawerPreferences(
 private fun DrawerLayoutPreference(adapter: PreferenceAdapter<String>) {
     val selected = adapter.state.value
     val scrollState = rememberScrollState()
-    // Three cards are wider than a phone, so keep the selected one in view. Colors is last.
+    // Keep the selected card in view; Colors is last.
     LaunchedEffect(selected) {
         scrollState.animateScrollTo(if (selected == DrawerLayout.COLORS) scrollState.maxValue else 0)
     }

@@ -12,8 +12,7 @@ object DrawerSortOrder {
     const val ICON_COLOR = "icon_color"
 
     /**
-     * Returns a comparator for [order]. Ties, and [NAME] itself, fall back to [nameComparator]
-     * so the list stays stable and predictable.
+     * Returns a comparator for [order]. Ties fall back to [nameComparator].
      */
     fun comparator(
         context: Context,

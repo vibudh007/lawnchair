@@ -30,9 +30,9 @@ fun ScreenLockGate(
 ) {
     val context = LocalContext.current
     val required = enabled && context.hasScreenLock()
-    // Turning the lock on from inside the content doesn't lock the user out of it.
+    // Enabling the lock from inside the content doesn't lock the user out.
     var unlocked by rememberSaveable { mutableStateOf(!required) }
-    // Saved, so that recreating the activity (on rotation, say) doesn't ask a second time.
+    // Saved so a recreated activity doesn't prompt twice.
     var isPrompting by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isPrompting = false
@@ -44,8 +44,8 @@ fun ScreenLockGate(
     }
     LaunchedEffect(Unit) {
         if (isPrompting) return@LaunchedEffect
-        // Deprecated in favor of BiometricPrompt, but it is the one API that offers PIN, pattern,
-        // password and (where the system allows) fingerprint on every version Lawnchair supports.
+        // Deprecated, but unlike BiometricPrompt it offers PIN, pattern and password on all
+        // supported versions.
         @Suppress("DEPRECATION")
         val intent = context.getSystemService<KeyguardManager>()
             ?.createConfirmDeviceCredentialIntent(title, null)

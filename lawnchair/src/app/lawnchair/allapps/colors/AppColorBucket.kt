@@ -10,8 +10,7 @@ import com.android.launcher3.model.data.AppInfo
 /**
  * Coarse color groups used by the Colors drawer layout to filter apps by the main color of their icon.
  *
- * The icon color comes from [com.android.launcher3.icons.BitmapInfo.color], which Launcher3 already
- * extracts for every icon, so no extra bitmap work is done here.
+ * Uses [com.android.launcher3.icons.BitmapInfo.color], which Launcher3 extracts for every icon.
  */
 enum class AppColorBucket(@ColorInt val swatch: Int, @StringRes val label: Int) {
     RED(0xFFE5484D.toInt(), R.string.colors_drawer_color_red),
@@ -23,7 +22,7 @@ enum class AppColorBucket(@ColorInt val swatch: Int, @StringRes val label: Int) 
     NEUTRAL(0xFF9AA0A6.toInt(), R.string.colors_drawer_color_neutral),
     ;
 
-    /** The swatch nudged towards the theme [accent] so the dots sit comfortably in the palette. */
+    /** The swatch blended towards the theme [accent]. */
     @ColorInt
     fun themed(@ColorInt accent: Int): Int = ColorUtils.blendARGB(swatch, accent, 0.18f)
 

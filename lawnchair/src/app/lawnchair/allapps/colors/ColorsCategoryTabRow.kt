@@ -141,8 +141,7 @@ class ColorsCategoryTabRow @JvmOverloads constructor(
     override fun hasVisibleContent(): Boolean = visibility != GONE
 
     override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
-        // Scroll away with the list like the suggestions row (and return on scroll-up), so app
-        // icons never slide underneath the pills. The color bar stays pinned for filtering.
+        // Scrolls away with the list, like the suggestions row.
         if (!isScrolledOut) {
             translationY = scroll.toFloat()
         }

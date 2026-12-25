@@ -536,8 +536,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!mSearchTransitionController.isRunning() && goingToSearch == isSearching()) {
             return;
         }
-        // LC: Hidden (and not tappable) while searching: search results are not filtered by color.
-        // Only the search transition sets this, since isSearching() lags behind until it ends.
+        // LC: Search results aren't color-filtered. Set here, as isSearching() lags the transition.
         if (mColorsFilterBar != null) {
             mColorsFilterBar.setSuppressed(goingToSearch);
         }
@@ -638,8 +637,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mTouchHandler != null) {
             mTouchHandler.endFastScrolling();
         }
-        // LC: like the scroll position, Colors filters only survive closing the drawer when
-        // "Remember position" is on.
+        // LC: Colors filters persist only with "Remember position", like the scroll position.
         if (mColorsDrawerState != null
                 && !PreferenceCacheExtensionsKt.firstCached(pref2.getRememberPosition())) {
             mColorsDrawerState.clear();

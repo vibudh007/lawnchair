@@ -524,7 +524,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             // For all apps, we only need to update the scrim, which draws the panel. But if the
             // activity was recreated above, this is unnecessary.
             getAppsView().invalidateHeader();
-            // LC: Whether the home screen shows behind the app drawer depends on blur (AllAppsState).
+            // LC: Workspace visibility in AllAppsState depends on blur.
             getStateManager().reapplyState();
         }
     }

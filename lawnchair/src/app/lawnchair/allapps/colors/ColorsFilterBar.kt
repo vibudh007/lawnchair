@@ -67,9 +67,8 @@ class ColorsFilterBar @JvmOverloads constructor(
     override fun onColorsDrawerStateChanged() = rebuild()
 
     /**
-     * Height the app list should leave free at the bottom so its last row is not hidden: the bar
-     * and a gap above it. Read from the state rather than [getVisibility], since the list may
-     * update before the bar does.
+     * Bottom space the app list leaves for the bar. Based on the state, which can change before
+     * the bar's visibility does.
      */
     fun reservedHeight(): Int = if (state?.showsColorBar == true) dotTouch + paddingTop + paddingBottom + dp(16) else 0
 

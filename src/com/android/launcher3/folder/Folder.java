@@ -694,9 +694,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     /**
-     * LC: Insets the start of a centered folder name by the add apps button's width, so the name
-     * stays centered in the footer. The inset only uses space the name doesn't need, so it never
-     * cuts the name off in narrow folders. Names left-aligned next to the page indicator need none.
+     * LC: Insets a centered folder name by the add apps button's width to keep it centered,
+     * using only space the name doesn't need.
      */
     private void updateFolderNameInset() {
         int inset = 0;

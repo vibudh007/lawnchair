@@ -50,7 +50,7 @@ class ColorsDrawerState(private val context: Context) {
     val isEnabled: Boolean get() = prefs.isColorsDrawer()
     val isFiltering: Boolean get() = isEnabled && (selectedCategoryId != null || selectedColor != null)
 
-    /** Whether the color bar has a choice to offer: a single color is not a useful filter. */
+    /** Whether there are at least two colors to filter by. */
     val showsColorBar: Boolean get() = isEnabled && availableColors.size > 1
 
     fun addListener(listener: Listener) {
@@ -120,7 +120,7 @@ class ColorsDrawerState(private val context: Context) {
         }
         val present = inTab.mapTo(HashSet()) { AppColorBucket.of(it) }
         availableColors = AppColorBucket.entries.filter { it in present }
-        // A color picked in another tab may not exist here; drop it rather than show an empty list.
+        // Drop a color the current tab doesn't have.
         if (selectedColor !in availableColors) selectedColor = null
     }
 
