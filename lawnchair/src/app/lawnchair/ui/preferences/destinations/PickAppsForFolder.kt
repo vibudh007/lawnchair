@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.folder.AddAppsToFolder
+import app.lawnchair.preferences.getAdapter
+import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
@@ -38,7 +40,8 @@ import com.google.android.msdl.data.model.MSDLToken
 
 /**
  * Lets the user check several apps and returns their component keys to the launcher,
- * which adds them to the folder. Apps in [excludedKeys] are already in the folder.
+ * which adds them to the folder. Apps in [excludedKeys] are already in the folder, and hidden
+ * apps are left out.
  */
 @Composable
 fun PickAppsForFolder(
@@ -48,8 +51,10 @@ fun PickAppsForFolder(
     val context = LocalContext.current
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val allApps by appsState()
-    val apps = remember(allApps, excludedKeys) {
-        allApps.filterNot { excludedKeys.contains(it.key.toString()) }
+    // Hidden apps stay hidden here too, as in the app drawer.
+    val hiddenApps = preferenceManager2().hiddenApps.getAdapter().state.value
+    val apps = remember(allApps, excludedKeys, hiddenApps) {
+        allApps.filterNot { it.key.toString().let { key -> key in excludedKeys || key in hiddenApps } }
     }
     var selectedKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
 

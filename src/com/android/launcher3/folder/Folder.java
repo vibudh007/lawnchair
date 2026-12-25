@@ -869,6 +869,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         animateOpen(mInfo.getContents(), 0);
     }
 
+    /** LC: Opens the folder on its last page, where newly added items go. */
+    public void animateOpenOnLastPage() {
+        List<ItemInfo> items = mInfo.getContents();
+        animateOpen(items, Math.max(items.size() - 1, 0) / mContent.itemsPerPage());
+    }
+
     /**
      * Opens the user folder described by the specified tag. The opening of the folder
      * is animated relative to the specified View. If the View is null, no animation

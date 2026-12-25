@@ -383,9 +383,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     private void updateColorsFilterBarPosition() {
         if (mColorsFilterBar == null) return;
-        // Hidden while searching: search results are not filtered by color.
-        // Hidden (and not tappable) while searching: search results are not filtered by color.
-        mColorsFilterBar.setSuppressed(isSearching());
         LayoutParams lp = (LayoutParams) mColorsFilterBar.getLayoutParams();
         int margin = Math.max(mInsets.bottom, mNavBarScrimHeight)
                 + getResources().getDimensionPixelSize(R.dimen.all_apps_colors_bar_margin);
@@ -539,6 +536,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!mSearchTransitionController.isRunning() && goingToSearch == isSearching()) {
             return;
         }
+        // LC: Hidden (and not tappable) while searching: search results are not filtered by color.
+        // Only the search transition sets this, since isSearching() lags behind until it ends.
         if (mColorsFilterBar != null) {
             mColorsFilterBar.setSuppressed(goingToSearch);
         }

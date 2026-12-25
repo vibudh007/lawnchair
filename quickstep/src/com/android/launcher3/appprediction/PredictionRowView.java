@@ -47,6 +47,7 @@ import com.android.launcher3.anim.AlphaUpdateListener;
 import com.android.launcher3.keyboard.FocusIndicatorHelper;
 import com.android.launcher3.keyboard.FocusIndicatorHelper.SimpleFocusIndicatorHelper;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.views.ActivityContext;
@@ -55,6 +56,7 @@ import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class PredictionRowView<T extends Context & ActivityContext>
@@ -214,9 +216,13 @@ public class PredictionRowView<T extends Context & ActivityContext>
     }
 
     private void applyPredictedApps(List<ItemInfo> items) {
+        // LC: Hidden apps stay hidden from suggestions too.
+        Set<String> hiddenApps = PreferenceCacheExtensionsKt.firstCached(prefs2.getHiddenApps());
         mPredictedApps.clear();
         mPredictedApps.addAll(items.stream()
                 .filter(itemInfo -> itemInfo instanceof WorkspaceItemInfo)
+                .filter(itemInfo -> itemInfo.getTargetComponent() == null || !hiddenApps.contains(
+                        new ComponentKey(itemInfo.getTargetComponent(), itemInfo.user).toString()))
                 .map(itemInfo -> (WorkspaceItemInfo) itemInfo).collect(Collectors.toList()));
         applyPredictionApps();
     }

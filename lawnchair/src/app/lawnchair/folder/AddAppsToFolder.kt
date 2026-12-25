@@ -27,9 +27,11 @@ object AddAppsToFolder {
             val result = BlankActivity.startBlankActivityForResult(launcher, intent)
             if (result.resultCode != Activity.RESULT_OK) return@launch
             val appsStore = launcher.appsView.appsStore
-            result.data?.getStringArrayListExtra(EXTRA_COMPONENT_KEYS).orEmpty()
+            val apps = result.data?.getStringArrayListExtra(EXTRA_COMPONENT_KEYS).orEmpty()
                 .mapNotNull { key -> ComponentKey.fromString(key)?.let(appsStore::getApp) }
-                .forEach { app -> folder.addFolderContent(app.makeWorkspaceItem(launcher)) }
+            apps.forEach { app -> folder.addFolderContent(app.makeWorkspaceItem(launcher)) }
+            // Leaving the launcher for the picker closed the folder, so show the apps just added.
+            if (apps.isNotEmpty() && !folder.isOpen && !folder.isDestroyed) folder.animateOpenOnLastPage()
         }
     }
 }
